@@ -64,7 +64,7 @@ services:
         DEVICE_ID: ${WEAROS_DEVICE_ID:?Set WEAROS_DEVICE_ID in .env}
         CMD_LINE_VERSION: ${CMD_LINE_VERSION:-11076708_latest}
         GPU_ACCELERATED: ${WEAROS_GPU_ACCELERATED:-false}
-      # NVIDIA GPU option: switch dockerfile to Dockerfile.gpu, set WEAROS_GPU_ACCELERATED=true
+      # NVIDIA GPU option: switch dockerfile to Dockerfile.wearos.gpu, set WEAROS_GPU_ACCELERATED=true
       # in .env, and uncomment the deploy.resources.reservations.devices block.
     restart: unless-stopped
     init: true
@@ -88,7 +88,7 @@ services:
       - ./keys/adbkey.pub:/root/.android/adbkey.pub:ro
       - ./data/wearos:/data
     shm_size: "2gb"
-    # Uncomment together with dockerfile: Dockerfile.gpu above:
+    # Uncomment together with dockerfile: Dockerfile.wearos.gpu above:
     # deploy:
     #   resources:
     #     reservations:
