@@ -1,0 +1,97 @@
+# Example production-oriented setup: one phone and one Wear OS emulator.
+# Copy this file to docker-compose.yaml and create a .env file with the values
+# discovered from your local Android SDK (see README / commands below).
+#
+# Keep ADB and noVNC bound to localhost. Reach them remotely through SSH/VPN
+# rather than exposing these ports to the Internet.
+
+services:
+  phone:
+    image: docker-android:phone
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        API_LEVEL: ${PHONE_API_LEVEL:?Set PHONE_API_LEVEL in .env}
+        IMG_TYPE: ${PHONE_IMG_TYPE:-google_apis}
+        ARCHITECTURE: ${PHONE_ARCHITECTURE:-x86_64}
+        DEVICE_ID: ${PHONE_DEVICE_ID:?Set PHONE_DEVICE_ID in .env}
+        CMD_LINE_VERSION: ${CMD_LINE_VERSION:-11076708_latest}
+        GPU_ACCELERATED: "false"
+      # NVIDIA GPU option (requires NVIDIA Container Toolkit on the Docker host):
+      # dockerfile: Dockerfile.gpu
+    restart: unless-stopped
+    init: true
+    devices:
+      - /dev/kvm:/dev/kvm
+    ports:
+      - "127.0.0.1:5555:5555" # ADB
+      - "127.0.0.1:6080:6080" # noVNC
+    environment:
+      DISABLE_ANIMATION: "true"
+      DISABLE_HIDDEN_POLICY: "true"
+      SKIP_AUTH: "false"
+      ENABLE_NOVNC: "true"
+      DISPLAY_WIDTH: "1080"
+      DISPLAY_HEIGHT: "1920"
+      DISPLAY_DPI: "160"
+      MEMORY: ${PHONE_MEMORY:-4096}
+      CORES: ${PHONE_CORES:-3}
+    volumes:
+      - ./keys/adbkey:/root/.android/adbkey:ro
+      - ./keys/adbkey.pub:/root/.android/adbkey.pub:ro
+      - ./data/phone:/data
+    shm_size: "2gb"
+    # Uncomment together with dockerfile: Dockerfile.gpu above:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  wearos:
+    image: docker-android:wearos
+    build:
+      context: .
+      dockerfile: Dockerfile.wearos
+      args:
+        API_LEVEL: ${WEAROS_API_LEVEL:?Set WEAROS_API_LEVEL in .env}
+        IMG_TYPE: ${WEAROS_IMG_TYPE:-android-wear}
+        ARCHITECTURE: ${WEAROS_ARCHITECTURE:-x86_64}
+        DEVICE_ID: ${WEAROS_DEVICE_ID:?Set WEAROS_DEVICE_ID in .env}
+        CMD_LINE_VERSION: ${CMD_LINE_VERSION:-11076708_latest}
+        GPU_ACCELERATED: "false"
+      # NVIDIA GPU option (requires NVIDIA Container Toolkit on the Docker host):
+      # dockerfile: Dockerfile.gpu
+    restart: unless-stopped
+    init: true
+    devices:
+      - /dev/kvm:/dev/kvm
+    ports:
+      - "127.0.0.1:5557:5555" # ADB (host port differs from phone)
+      - "127.0.0.1:6081:6080" # noVNC (host port differs from phone)
+    environment:
+      DISABLE_ANIMATION: "true"
+      DISABLE_HIDDEN_POLICY: "true"
+      SKIP_AUTH: "false"
+      ENABLE_NOVNC: "true"
+      DISPLAY_WIDTH: "454"
+      DISPLAY_HEIGHT: "454"
+      DISPLAY_DPI: "200"
+      MEMORY: ${WEAROS_MEMORY:-4096}
+      CORES: ${WEAROS_CORES:-3}
+    volumes:
+      - ./keys/adbkey:/root/.android/adbkey:ro
+      - ./keys/adbkey.pub:/root/.android/adbkey.pub:ro
+      - ./data/wearos:/data
+    shm_size: "2gb"
+    # Uncomment together with dockerfile: Dockerfile.gpu above:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
