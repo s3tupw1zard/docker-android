@@ -2,8 +2,9 @@
 # Copy this file to docker-compose.yaml and create a .env file with the values
 # discovered from your local Android SDK (see README / commands below).
 #
-# Keep ADB and noVNC bound to localhost. Reach them remotely through SSH/VPN
-# rather than exposing these ports to the Internet.
+# Bind ADB to the Android VM's private IP so the OpenChamber VM can reach it.
+# Restrict that IP/port in the PVE or VM firewall to the OpenChamber VM only.
+# noVNC stays on localhost; use an SSH tunnel when you need its browser UI.
 
 services:
   phone:
@@ -25,7 +26,7 @@ services:
     devices:
       - /dev/kvm:/dev/kvm
     ports:
-      - "127.0.0.1:5555:5555" # ADB
+      - "${ANDROID_VM_BIND_IP:-127.0.0.1}:5555:5555" # ADB
       - "127.0.0.1:6080:6080" # noVNC
     environment:
       DISABLE_ANIMATION: "true"
@@ -70,7 +71,7 @@ services:
     devices:
       - /dev/kvm:/dev/kvm
     ports:
-      - "127.0.0.1:5557:5555" # ADB (host port differs from phone)
+      - "${ANDROID_VM_BIND_IP:-127.0.0.1}:5557:5555" # ADB (host port differs from phone)
       - "127.0.0.1:6081:6080" # noVNC (host port differs from phone)
     environment:
       DISABLE_ANIMATION: "true"
