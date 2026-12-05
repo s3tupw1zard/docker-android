@@ -1,0 +1,57 @@
+FROM nvidia/cuda:12.3.1-base-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+SHELL ["/bin/bash", "-c"]
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bash curl sudo wget unzip bzip2 \
+    libdrm-dev libxkbcommon-dev libgbm-dev libasound2 libnss3 libxcursor1 \
+    libpulse0 libxshmfence1 libvulkan1 libgl1-mesa-glx libgl1-mesa-dri \
+    dbus libvirt-daemon virt-manager \
+    xauth xvfb x11vnc fluxbox wmctrl libdbus-glib-1-2 socat \
+    novnc websockify htop iproute2 \
+    openjdk-18-jre-headless \
+    && rm -rf /var/lib/apt/lists/*
+
+LABEL maintainer="Halim Qarroum <hqm.post@gmail.com>" \
+      description="Docker image for a GPU-accelerated Wear OS emulator" \
+      version="1.0.0"
+
+# Override these at build time with the exact values from Android Studio.
+ARG INSTALL_ANDROID_SDK=1
+ARG API_LEVEL=37
+ARG IMG_TYPE=android-wear
+ARG ARCHITECTURE=x86_64
+ARG CMD_LINE_VERSION=11076708_latest
+ARG DEVICE_ID=wearos_large_round
+ARG GPU_ACCELERATED=true
+
+ENV ANDROID_SDK_ROOT=/opt/android \
+    ANDROID_PLATFORM_VERSION="platforms;android-${API_LEVEL}" \
+    PACKAGE_PATH="system-images;android-${API_LEVEL};${IMG_TYPE};${ARCHITECTURE}" \
+    API_LEVEL=${API_LEVEL} \
+    DEVICE_ID=${DEVICE_ID} \
+    ARCHITECTURE=${ARCHITECTURE} \
+    ABI=${IMG_TYPE}/${ARCHITECTURE} \
+    GPU_ACCELERATED=${GPU_ACCELERATED} \
+    QTWEBENGINE_DISABLE_SANDBOX=1 \
+    ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL=10 \
+    ANDROID_AVD_HOME=/data
+
+ENV PATH="${PATH}:${ANDROID_SDK_ROOT}/platform-tools:${ANDROID_SDK_ROOT}/emulator:${ANDROID_SDK_ROOT}/cmdline-tools/tools/bin" \
+    LD_LIBRARY_PATH="${ANDROID_SDK_ROOT}/emulator/lib64:${ANDROID_SDK_ROOT}/emulator/lib64/qt/lib"
+
+WORKDIR /opt
+EXPOSE 5554 5555 5900 6080
+
+RUN mkdir -p /root/.android /data && touch /root/.android/repositories.cfg
+COPY keys/ /root/.android/
+
+COPY scripts/install-sdk.sh /opt/install-sdk.sh
+RUN chmod +x /opt/install-sdk.sh && /opt/install-sdk.sh
+
+COPY scripts/start-emulator.sh /opt/start-emulator.sh
+COPY scripts/emulator-monitoring.sh /opt/emulator-monitoring.sh
+RUN chmod +x /opt/*.sh
+
+ENTRYPOINT ["/opt/start-emulator.sh"]
